@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Filament\Resources\CurriculumSubjects\Pages;
+
+use App\Filament\Resources\CurriculumSubjects\CurriculumSubjectResource;
+use Filament\Actions\CreateAction;
+use Filament\Resources\Pages\ListRecords;
+
+class ListCurriculumSubjects extends ListRecords
+{
+    protected static string $resource = CurriculumSubjectResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            CreateAction::make(),
+        ];
+    }
+}
