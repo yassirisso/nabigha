@@ -19,6 +19,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
+use App\Models\Exercise;
 
 class ExerciseForm
 {
@@ -54,14 +55,26 @@ class ExerciseForm
                                 ->relationship(
                                     name: 'author',
                                     titleAttribute: 'name',
-                                    modifyQueryUsing: fn(Builder $query) =>
-                                    $query->whereIn('role', ['admin', 'teacher'])
+                                    modifyQueryUsing: fn(Builder $query, ?Exercise $record) =>
+                                    $query->whereIn(
+                                        'role',
+                                        $record?->author?->role === 'ai'
+                                            ? ['admin', 'teacher', 'ai']
+                                            : ['admin', 'teacher']
+                                    )
                                 )
                                 ->default(fn() => auth()->id())
+                                ->disabled(
+                                    fn(?Exercise $record): bool =>
+                                    $record?->author?->role === 'ai'
+                                )
+                                ->saved(
+                                    fn(?Exercise $record): bool =>
+                                    $record?->author?->role !== 'ai'
+                                )
                                 ->searchable()
                                 ->preload()
                                 ->required(),
-
                         ]),
 
                         TextInput::make('title_fr')

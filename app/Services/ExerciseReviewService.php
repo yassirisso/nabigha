@@ -65,7 +65,7 @@ class ExerciseReviewService
                 $allowed = $exercise->status === 'pending'
                     || (
                         $exercise->status === 'draft' &&
-                        $exercise->author?->role === 'admin'
+                        in_array($exercise->author?->role, ['admin', 'ai'], true)
                     );
 
                 if (!$allowed) {

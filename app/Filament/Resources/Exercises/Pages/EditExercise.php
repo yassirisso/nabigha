@@ -27,7 +27,11 @@ class EditExercise extends EditRecord
                     $this->getRecord()->status === 'pending'
                         || (
                             $this->getRecord()->status === 'draft' &&
-                            $this->getRecord()->author?->role === 'admin'
+                            in_array(
+                                $this->getRecord()->author?->role,
+                                ['admin', 'ai'],
+                                true
+                            )
                         )
                 )
                 ->requiresConfirmation()
