@@ -17,8 +17,19 @@ class AiExerciseCreator
     public function create(
         Chapter $chapter,
         string $difficulty = 'easy',
-        int $questionCount = 5
+        int $questionCount = 5,
+        ?string $generationKey = null
     ): Exercise {
+        if ($generationKey !== null) {
+            $existing = Exercise::where(
+                'ai_generation_key',
+                $generationKey
+            )->first();
+
+            if ($existing) {
+                return $existing->load('questions.options');
+            }
+        }
         $author = User::where('email', 'ai@nabigha.invalid')
             ->where('role', 'ai')
             ->firstOrFail();
@@ -34,7 +45,8 @@ class AiExerciseCreator
             $author,
             $data,
             $difficulty,
-            $questionCount
+            $questionCount,
+            $generationKey
         ) {
             $slug = Str::limit(
                 Str::slug($data['title_fr']) ?: 'ai-exercise',
@@ -70,6 +82,8 @@ class AiExerciseCreator
                 ),
 
                 'published_at' => null,
+                'ai_generation_key' => $generationKey,
+                'ai_model' => config('services.groq.model'),
             ]);
 
             foreach ($data['questions'] as $index => $item) {

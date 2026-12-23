@@ -24,6 +24,8 @@ class Exercise extends Model
         'reviewed_by',
         'review_note',
         'first_published_at',
+        'ai_generation_key',
+        'ai_model',
     ];
 
     protected $casts = [

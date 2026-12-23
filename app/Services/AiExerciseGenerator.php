@@ -7,6 +7,8 @@ use App\Models\Grade;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
 use RuntimeException;
+use App\Models\Question;
+use Illuminate\Support\Collection;
 
 class AiExerciseGenerator
 {
@@ -46,6 +48,15 @@ class AiExerciseGenerator
             );
         }
 
+        $existingQuestions = Question::query()
+            ->whereHas(
+                'exercise',
+                fn($query) =>
+                $query->where('chapter_id', $chapter->id)
+            )
+            ->latest('id')
+            ->get(['question_fr', 'question_ar']);
+
         $context = [
             'grade' => $grade->name_fr,
             'subject' => $subject->name_fr,
@@ -56,6 +67,14 @@ class AiExerciseGenerator
             'summary_ar' => $chapter->summary_ar,
             'difficulty' => $difficulty,
             'question_count' => $questionCount,
+            'previous_questions' => $existingQuestions
+                ->take(15)
+                ->map(fn($question) => [
+                    'fr' => $question->question_fr,
+                    'ar' => $question->question_ar,
+                ])
+                ->values()
+                ->all(),
         ];
 
         $systemPrompt = <<<'PROMPT'
@@ -74,6 +93,15 @@ Every question must:
 - Be appropriate for the requested grade.
 - Be solvable without external images or information.
 
+Only cover skills explicitly listed in the chapter summary.
+Do not repeat or merely rephrase previous questions.
+Use different examples, numbers and scenarios.
+
+Ensure every question has one unambiguous correct answer.
+Avoid mathematically equivalent answer options unless
+only one satisfies an explicitly stated condition.
+For fraction simplification, ask for the irreducible form.
+
 Verify all calculations and correct answers.
 
 Return only the requested structured JSON.
@@ -88,7 +116,14 @@ PROMPT;
             $this->schema()
         );
 
-        return $this->validate($result, $questionCount);
+        $validated = $this->validate($result, $questionCount);
+
+        $this->ensureUniqueQuestions(
+            $validated,
+            $existingQuestions
+        );
+
+        return $validated;
     }
 
     private function schema(): array
@@ -185,5 +220,62 @@ PROMPT;
         }
 
         return $validated;
+    }
+
+    private function normalizeQuestion(?string $text): string
+    {
+        $normalized = mb_strtolower(
+            trim((string) $text),
+            'UTF-8'
+        );
+
+        $normalized = preg_replace(
+            '/[\s\p{Z}]+/u',
+            ' ',
+            $normalized
+        );
+
+        return trim(
+            preg_replace('/[?؟.]+$/u', '', $normalized)
+        );
+    }
+
+    private function ensureUniqueQuestions(
+        array $data,
+        Collection $existingQuestions
+    ): void {
+        $frenchQuestions = $existingQuestions
+            ->pluck('question_fr')
+            ->map(fn($text) => $this->normalizeQuestion($text))
+            ->filter()
+            ->flip();
+
+        $arabicQuestions = $existingQuestions
+            ->pluck('question_ar')
+            ->map(fn($text) => $this->normalizeQuestion($text))
+            ->filter()
+            ->flip();
+
+        foreach ($data['questions'] as $question) {
+            $french = $this->normalizeQuestion(
+                $question['question_fr']
+            );
+
+            $arabic = $this->normalizeQuestion(
+                $question['question_ar']
+            );
+
+            if (
+                $frenchQuestions->has($french)
+                || $arabicQuestions->has($arabic)
+            ) {
+                throw new RuntimeException(
+                    'Duplicate question detected. Generate again.'
+                );
+            }
+
+            $frenchQuestions->put($french, true);
+            $arabicQuestions->put($arabic, true);
+        }
     }
 }
