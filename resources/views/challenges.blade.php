@@ -25,15 +25,39 @@
 @section('content')
 <div class="live">
     <div class="accent">NABIGHA LIVE</div>
-    @isset($code)
+    @if(isset($history))
+        <h1>Historique des défis</h1>
+        <a class="text-link" href="{{ route('challenges') }}">← Retour aux défis</a>
+        @forelse($history as $result)
+            <article>
+                <p>{{ $result['date'] }} (Casablanca) · Défi {{ $result['code'] }}</p>
+                <h2 dir="auto">{{ $result['title'] }}</h2>
+                <div class="tiles">
+                    <strong class="accent">Rang {{ $result['rank'] }} sur {{ $result['count'] }}</strong>
+                    <strong>{{ $result['score'] }} points</strong>
+                </div>
+                <p>Bonnes réponses · {{ $result['correct'] }} / {{ $result['total'] }}</p>
+                <a class="button" href="{{ route('challenge.room', $result['code']) }}">Revoir le classement et mes réponses</a>
+            </article>
+        @empty
+            <section>Aucun défi terminé pour le moment. Tes résultats apparaîtront ici après ta première partie.</section>
+        @endforelse
+        @if($history->previousPageUrl())
+            <a class="button secondary" href="{{ $history->previousPageUrl() }}">Précédent</a>
+        @endif
+        @if($history->nextPageUrl())
+            <a class="button secondary" href="{{ $history->nextPageUrl() }}">Suivant</a>
+        @endif
+    @elseif(isset($code))
         <strong id="clock"></strong>
         <h2 id="title">Connexion…</h2>
         <p role="alert" id="error"></p>
-        <section id="game" data-token="{{ csrf_token() }}" data-exercise="{{ $exerciseId }}" data-home="{{ route('challenges') }}" data-code="{{ $code }}"></section>
+        <section id="game" data-token="{{ csrf_token() }}" data-exercise="{{ $exerciseId }}" data-history="{{ route('challenges.history') }}" data-home="{{ route('challenges') }}" data-code="{{ $code }}"></section>
         <script src="{{ asset('js/qrcode-2.0.4.js') }}" defer></script>
         <script src="{{ asset('js/challenge.js') }}" defer></script>
     @else
         <h1>Défis en direct</h1>
+        <a class="button secondary" href="{{ route('challenges.history') }}">Historique des défis</a>
         <p>Répondez ensemble à chaque question. Une bonne réponse vaut 500 points, avec jusqu’à 500 points de rapidité.</p>
         @if($errors->any())
             <p role="alert">{{ $errors->first() }}</p>
@@ -72,6 +96,6 @@
                 <button class="button">Créer la salle</button>
             @endif
         </form>
-    @endisset
+    @endif
 </div>
 @endsection

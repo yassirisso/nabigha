@@ -19,6 +19,7 @@
                 <h1 class="learn-title">Bonjour, {{ $student->name }} !</h1>
                 <p>Consulte tes résultats, révise à ton rythme et progresse chaque jour.</p>
                 <a class="button" href="{{ route('curriculum.home') }}#niveaux">Continuer à apprendre <span aria-hidden="true">→</span></a>
+                <a class="button secondary" href="{{ route('challenges.history') }}">Historique des défis</a>
             </div>
             <section class="learn-panel streak-panel" aria-label="Série d’apprentissage">
                 <div class="streak-top">

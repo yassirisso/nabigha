@@ -99,6 +99,7 @@
                 }
                 add('button', 'Rejouer avec un nouveau code', replay, 'button');
             }
+            add('a', 'Historique des défis', game, 'button secondary').href = game.dataset.history;
             add('a', 'Retour aux défis', game, 'button').href = home;
         }
         s.reviews.forEach(q => {

@@ -30,6 +30,36 @@ class ChallengeController extends Controller
         return view('challenges', ['exercises' => $this->exercises()->with('chapter')->orderBy('title_fr')->get()]);
     }
 
+    public function history()
+    {
+        $user = $this->player();
+        $id = $user->id;
+        $history = DB::table('challenges')
+            ->where('game->phase', 'finished')
+            ->whereNotNull("game->players->{$id}->score")
+            ->when($user->role === 'admin', fn ($query) => $query->where('host_id', $id))
+            ->orderByDesc('updated_at')->orderByDesc('id')
+            ->simplePaginate(10)
+            ->through(function ($room) use ($id) {
+                $game = json_decode($room->game, true, 512, JSON_THROW_ON_ERROR);
+                $players = collect($game['players']);
+                $score = $players[$id]['score'];
+
+                return [
+                    'code' => $room->code,
+                    'title' => $game['title'],
+                    'date' => \Carbon\Carbon::createFromTimestampMs($game['until'], 'Africa/Casablanca')->format('d/m/Y · H:i'),
+                    'score' => $score,
+                    'rank' => 1 + $players->where('score', '>', $score)->count(),
+                    'count' => $players->count(),
+                    'correct' => collect($game['answers'])->filter(fn ($answers) => ($answers[$id]['points'] ?? 0) > 0)->count(),
+                    'total' => count($game['questions']),
+                ];
+            });
+
+        return view('challenges', compact('history'));
+    }
+
     public function create(Request $request)
     {
         $user = $this->player();

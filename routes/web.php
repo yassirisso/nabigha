@@ -90,6 +90,7 @@ Route::get('/espace-parent', [
 Route::middleware('auth')->prefix('defis')->controller(\App\Http\Controllers\ChallengeController::class)->group(function () {
     Route::get('/', 'index')->name('challenges');
     Route::post('/', 'create')->middleware('throttle:10,1');
+    Route::get('/historique', 'history')->name('challenges.history');
     Route::post('/rejoindre', 'join')->middleware('throttle:15,1');
     Route::get('/{code}', 'room')->whereNumber('code')->name('challenge.room');
     Route::post('/{code}', 'sync')->whereNumber('code')->middleware('throttle:150,1');

@@ -50,11 +50,15 @@ class ChallengeTest extends TestCase
         $this->travel(7)->seconds();
         $this->postJson($url, ['action' => 'poll'])->assertJsonPath('round', 1);
         $this->postJson($url, $answer)->assertStatus(409);
+        $this->get('/defis/historique')->assertOk()->assertSee('Aucun défi terminé');
         $this->travel(15)->seconds();
         $this->postJson($url, ['action' => 'answer', 'round' => 1, 'option' => $yes[2]])->assertStatus(409);
         $this->travel(7)->seconds();
         $this->postJson($url, ['action' => 'poll'])->assertJsonPath('phase', 'finished')->assertJsonPath('players.1.score', 0)->assertJsonCount(2, 'reviews');
-        $this->post('/defis', $settings)->assertRedirect();
+        $this->get('/defis/historique')->assertOk()->assertSee('Rang 2 sur 2')->assertSee('0 points')->assertSee($url);
+        $this->actingAs($host)->get('/defis/historique')->assertOk()->assertSee('1000 points')->assertSee('Bonnes réponses · 1 / 2');
+        $this->actingAs($other)->get('/defis/historique')->assertOk()->assertSee('Aucun défi terminé')->assertDontSee($url);
+        $this->actingAs($student)->post('/defis', $settings)->assertRedirect();
         $this->assertDatabaseHas('challenges',['host_id' => $student->id]);
     }
 }
