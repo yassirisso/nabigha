@@ -71,7 +71,7 @@ class StudentAuthController extends Controller
             return match ($request->user()->role) {
                 'teacher' => redirect('/teacher'),
                 'parent' => redirect()->route('parent.dashboard'),
-                'student' => redirect()->route('student.dashboard'),
+                'student' => redirect()->intended(route('student.dashboard')),
             };
         }
 

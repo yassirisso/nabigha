@@ -29,6 +29,9 @@
                     <a class="button" href="{{ route('register') }}">Inscription</a>
                 @else
                     <span class="nav-name">{{ auth()->user()->name }}</span>
+                    @if (in_array(auth()->user()->role, ["student", "admin"]))
+                        <a class="text-link" href="{{ route('challenges') }}">Défis en direct</a>
+                    @endif
                     @if (auth()->user()->role === 'student')
                         <a class="text-link" href="{{ route('student.dashboard') }}">Mon espace</a>
                     @elseif (auth()->user()->role === 'parent')
